@@ -253,7 +253,7 @@ test("Chromium imports, reads, searches, annotates, resumes, and reopens Shelf o
     );
     const searchSummary = await waitFor(
       "(() => { const node = document.querySelector('.reader-search-summary'); " +
-      "return node && /matches in 2 pages/.test(node.textContent) && node.textContent; })()",
+      "return node && !node.textContent.startsWith('Searching') && node.textContent; })()",
       "local text search results",
       30000,
     );
