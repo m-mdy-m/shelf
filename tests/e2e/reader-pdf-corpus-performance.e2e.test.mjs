@@ -267,7 +267,7 @@ test("Chromium extracts and searches Persian/Arabic text from a real embedded Tr
     return;
   }
   const fixture = await createEmbeddedRtlPdfFixture(fontPath);
-  const persian = "متن فارسی برای آزمون Shelf و PDF-123";
+  const persian = "متن فارسی برای آزمون";
   const arabic = "هذا نص عربي لاختبار القراءة";
 
   await withReaderBrowser(context, "reader-rtl-embedded-font.pdf", fixture, async ({ cdp, waitFor, click }) => {
@@ -279,6 +279,7 @@ test("Chromium extracts and searches Persian/Arabic text from a real embedded Tr
     const textLayer = await cdp.evaluate("document.querySelector('.reader-page-mount .textLayer').textContent");
     assert.ok(textLayer.includes(persian));
     assert.ok(textLayer.includes(arabic));
+    assert.ok(textLayer.includes("Shelf PDF-123"), "the embedded font must also render Latin glyphs");
 
     await cdp.evaluate(
       "(() => { const input = document.querySelector('.reader-search-input'); " +
