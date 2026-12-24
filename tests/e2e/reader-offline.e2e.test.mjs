@@ -289,14 +289,22 @@ test("Chromium imports, reads, searches, annotates, resumes, and reopens Shelf o
       "Reader close and progress flush",
     );
 
+    await waitFor(
+      "(async () => { const { IndexedDbShelfStore } = await import('/assets/packages/platform-adapters/index.js'); " +
+      "const store = new IndexedDbShelfStore(); const documents = await store.list(); " +
+      "if (!documents.ok || documents.value.length !== 1) return false; " +
+      "const progress = await store.listReadingProgress(); " +
+      "const annotations = await store.listAnnotations(documents.value[0].id); " +
+      "return progress.ok && progress.value.length === 1 && progress.value[0].pageIndex === 1 && " +
+      "annotations.ok && annotations.value.length === 1 && annotations.value[0].kind === 'highlight'; })()",
+      "durable browser IndexedDB progress and annotations",
+    );
     const storedBeforeOffline = await cdp.evaluate(
       "(async () => { const { IndexedDbShelfStore } = await import('/assets/packages/platform-adapters/index.js'); " +
       "const store = new IndexedDbShelfStore(); const documents = await store.list(); " +
-      "if (!documents.ok || documents.value.length !== 1) return { ok: false, reason: 'document' }; " +
-      "const id = documents.value[0].id; const progress = await store.listReadingProgress(); " +
-      "const annotations = await store.listAnnotations(id); return { " +
-      "ok: progress.ok && progress.value.length === 1 && progress.value[0].pageIndex === 1 && " +
-      "annotations.ok && annotations.value.length === 1 && annotations.value[0].kind === 'highlight' && " +
+      "const progress = await store.listReadingProgress(); " +
+      "const annotations = await store.listAnnotations(documents.value[0].id); return { " +
+      "ok: progress.ok && progress.value[0].pageIndex === 1 && annotations.ok && " +
       "annotations.value[0].anchor?.selectedText.includes('Searchable sample passage'), " +
       "pageIndex: progress.ok ? progress.value[0]?.pageIndex : null, " +
       "annotationCount: annotations.ok ? annotations.value.length : null }; })()",
@@ -338,6 +346,9 @@ test("Chromium imports, reads, searches, annotates, resumes, and reopens Shelf o
       "persisted highlight overlay after offline reopen",
       20000,
     );
+
+    await click(".reader-navigation [aria-label='Next page']", "return to saved page while offline");
+    await waitFor("document.querySelector('[aria-label=\"Go to page\"]')?.value === '2'", "restored page after annotation check");
 
     await cdp.evaluate(
       "(() => { const input = document.querySelector('.reader-search-input'); " +
