@@ -51,7 +51,9 @@ function rectangleFor(
 
   const x = transform[4] ?? 0;
   const y = transform[5] ?? 0;
-  const points = viewport.convertToViewportRectangle([x, y - item.height, x + item.width, y]);
+  const topLeft = viewport.convertToViewportPoint(x, y - item.height);
+  const bottomRight = viewport.convertToViewportPoint(x + item.width, y);
+  const points = [topLeft[0], topLeft[1], bottomRight[0], bottomRight[1]];
   if (points.length < 4 || !points.every(Number.isFinite)) return null;
 
   const left = Math.max(0, Math.min(points[0] ?? 0, points[2] ?? 0));
