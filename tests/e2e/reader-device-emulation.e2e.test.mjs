@@ -253,7 +253,7 @@ test("Chromium emulates phone/tablet accessibility, keyboard, RTL isolation, con
       type: "keyUp", key: "PageDown", code: "PageDown",
       windowsVirtualKeyCode: 34, nativeVirtualKeyCode: 34,
     });
-    await waitFor("document.querySelector('[aria-label=\\"Go to page\\"]')?.value === '2'", "keyboard PageDown navigation");
+    await waitFor("document.querySelector('[aria-label=\"Go to page\"]')?.value === '2'", "keyboard PageDown navigation");
     await cdp.send("Input.dispatchKeyEvent", {
       type: "rawKeyDown", key: "PageUp", code: "PageUp",
       windowsVirtualKeyCode: 33, nativeVirtualKeyCode: 33,
@@ -262,7 +262,7 @@ test("Chromium emulates phone/tablet accessibility, keyboard, RTL isolation, con
       type: "keyUp", key: "PageUp", code: "PageUp",
       windowsVirtualKeyCode: 33, nativeVirtualKeyCode: 33,
     });
-    await waitFor("document.querySelector('[aria-label=\\"Go to page\\"]')?.value === '1'", "keyboard PageUp navigation");
+    await waitFor("document.querySelector('[aria-label=\"Go to page\"]')?.value === '1'", "keyboard PageUp navigation");
 
     const rtl = await cdp.evaluate(
       "(() => { const excerpt = document.querySelector('.reader-selection-text'); " +
