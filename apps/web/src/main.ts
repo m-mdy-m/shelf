@@ -7,3 +7,8 @@ if (root === null) {
 }
 
 mountShelf(root);
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  void navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+    .catch(() => undefined);
+}
