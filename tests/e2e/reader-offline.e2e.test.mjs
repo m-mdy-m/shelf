@@ -57,6 +57,7 @@ async function chromePath() {
 function cdpConnection(url) {
   const socket = new WebSocket(url);
   const pending = new Map();
+  const consoleErrors = [];
   let nextId = 0;
   const ready = new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, { once: true });
@@ -64,6 +65,10 @@ function cdpConnection(url) {
   });
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));
+    if (message.method === "Runtime.consoleAPICalled" && message.params?.type === "error") {
+      consoleErrors.push((message.params.args ?? []).map((item) =>
+        item.value ?? item.description ?? JSON.stringify(item)).join(" "));
+    }
     if (typeof message.id !== "number") return;
     const waiter = pending.get(message.id);
     if (!waiter) return;
@@ -74,6 +79,7 @@ function cdpConnection(url) {
   return {
     socket,
     ready,
+    consoleErrors,
     async send(method, params = {}) {
       const id = ++nextId;
       const promise = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
@@ -253,11 +259,11 @@ test("Chromium imports, reads, searches, annotates, resumes, and reopens Shelf o
     );
     const searchSummary = await waitFor(
       "(() => { const node = document.querySelector('.reader-search-summary'); " +
-      "return node && /matches in 2 pages/.test(node.textContent) && node.textContent; })()",
+      "return node && !node.textContent.startsWith('Searching') && node.textContent; })()",
       "local text search results",
       30000,
     );
-    assert.match(searchSummary, /matches in 2 pages/u);
+    assert.match(searchSummary, /matches in 2 pages/u, "browser errors: " + cdp.consoleErrors.join("\n"));
 
     const selected = await cdp.evaluate(
       "(() => { const spans = [...document.querySelectorAll('.reader-page-mount .textLayer span')]; " +

@@ -13,7 +13,7 @@ export interface PdfJsViewport {
   readonly height: number;
   readonly rotation: number;
   readonly scale: number;
-  convertToViewportRectangle(rectangle: readonly number[]): readonly number[];
+  convertToViewportPoint(x: number, y: number): readonly [number, number];
 }
 
 export interface PdfJsTextContentItem {

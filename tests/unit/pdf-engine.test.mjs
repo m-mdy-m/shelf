@@ -40,9 +40,8 @@ function createFakePage({
         height: (swaps ? width : height) * scale,
         rotation: rotate,
         scale,
-        convertToViewportRectangle(rectangle) {
-          const [left, bottom, right, top] = rectangle;
-          return [left, height - bottom, right, height - top];
+        convertToViewportPoint(x, y) {
+          return [x, height - y];
         },
       };
     },
