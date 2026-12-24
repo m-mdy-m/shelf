@@ -70,7 +70,7 @@ function cdpConnection(url) {
   };
 }
 
-async function withReaderBrowser(context, fixtureName, fixtureBytes, run) {
+async function withReaderBrowser(context, fixtureName, fixtureBytes, run, options = {}) {
   const chrome = await chromePath();
   if (!chrome) {
     context.skip("Chromium is unavailable; CI must provide CHROME_BIN.");
@@ -211,12 +211,14 @@ async function withReaderBrowser(context, fixtureName, fixtureBytes, run) {
       "Boolean(document.querySelector('.library-card button')?.textContent.includes('Open PDF'))",
       "imported test PDF",
     );
-    await click(".library-card button", "Open PDF");
-    await waitFor(
-      "Boolean(document.querySelector('.reader-page-mount .textLayer span'))",
-      "rendered PDF text layer",
-      45000,
-    );
+    if (options.autoOpen !== false) {
+      await click(".library-card button", "Open PDF");
+      await waitFor(
+        "Boolean(document.querySelector('.reader-page-mount .textLayer span'))",
+        "rendered PDF text layer",
+        45000,
+      );
+    }
 
     await run({ cdp, waitFor, click, origin });
   } finally {
@@ -301,6 +303,7 @@ test("Chromium records large-PDF first-page, navigation, memory, and virtualizat
 
     const initialHeap = await cdp.send("Runtime.getHeapUsage");
     const started = Date.now();
+    await click(".library-card button", "Open the 250-page PDF");
     await waitFor(
       "document.querySelector('.reader-page-mount .textLayer')?.textContent.includes('Large document page 1')",
       "first visible page of the 250-page PDF",
@@ -361,5 +364,5 @@ test("Chromium records large-PDF first-page, navigation, memory, and virtualizat
     assert.ok(result.finalHeapUsedBytes > 0);
     assert.ok(mountedPages <= 10, "large-document Reader must retain the configured mounted-page cap");
     assert.match(pageCount, /250 pages/u);
-  });
+  }, { autoOpen: false });
 });
