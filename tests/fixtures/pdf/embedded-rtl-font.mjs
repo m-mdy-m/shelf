@@ -143,10 +143,11 @@ function buildEmbeddedRtlPdf(fontBytes) {
   const cmap = requireTable(font, "cmap");
   const { glyphWidth, bbox, ascent, descent } = readFontMetrics(font);
   const lines = [
-    "متن فارسی برای آزمون Shelf و PDF-123",
-    "هذا نص عربي لاختبار القراءة",
+    { text: "متن فارسی برای آزمون", direction: "rtl" },
+    { text: "هذا نص عربي لاختبار القراءة", direction: "rtl" },
+    { text: "Shelf PDF-123", direction: "ltr" },
   ];
-  const codePoints = [...new Set(lines.join("").split("").map((character) => character.codePointAt(0)))];
+  const codePoints = [...new Set(lines.map((line) => line.text).join("").split("").map((character) => character.codePointAt(0)))];
   const cidByCodePoint = new Map();
   const glyphByCid = [0];
   const widthByCid = [0];
@@ -188,7 +189,9 @@ function buildEmbeddedRtlPdf(fontBytes) {
   const widths = widthByCid.slice(1).map((width, index) =>
     String(index + 1) + " [" + String(width) + "]").join(" ");
   const content = Buffer.from(lines.map((line, index) => {
-    const codes = [...line].map((character) => {
+    // PDF content streams store right-to-left glyphs in visual drawing order.
+    const visualText = line.direction === "rtl" ? [...line.text].reverse().join("") : line.text;
+    const codes = [...visualText].map((character) => {
       const cid = cidByCodePoint.get(character.codePointAt(0));
       if (cid === undefined) throw new Error("Missing CID for a fixture character.");
       return cid.toString(16).padStart(4, "0").toUpperCase();
