@@ -272,7 +272,7 @@ test("Chromium emulates phone/tablet accessibility, keyboard, RTL isolation, con
     );
     assert.equal(rtl.dir, "auto");
     assert.equal(rtl.computedDirection, "rtl");
-    assert.equal(rtl.unicodeBidi, "isolate");
+    assert.equal(rtl.unicodeBidi, "plaintext");
 
     await cdp.send("Emulation.setDeviceMetricsOverride", {
       width: 768, height: 1024, deviceScaleFactor: 1, mobile: true,
