@@ -334,7 +334,6 @@ class PdfDocumentSessionImpl implements PdfDocumentSession {
       if (isAborted() || this.#closedRef.current) {
         return { ok: false, error: errorResult("cancelled", "Text extraction was cancelled.") };
       }
-      console.error("Shelf PDF text extraction failed", error);
       return {
         ok: false,
         error: mapPdfJsFailure(error, this.#rangeFailureRef.current, null),
