@@ -39,3 +39,15 @@ The suite also covers:
 
 These are implementation limits and regression assertions, not yet measured
 cross-device performance service-level objectives.
+
+
+## Browser large-document baseline
+
+The Chromium E2E suite additionally opens the generated 250-page PDF on a
+390×844 mobile viewport with 4× CPU throttling. It records first-visible-page
+latency, navigation latency to page 250 and back to page 2, JavaScript heap
+before/after navigation, and the number of mounted page nodes. The stable
+assertion remains the mounted-page cap (10); wall-clock and heap observations
+are printed with the `[reader-device-performance]` prefix and are not yet
+release budgets. Collect repeated measurements on physical low-end devices
+before setting latency or memory SLOs.
