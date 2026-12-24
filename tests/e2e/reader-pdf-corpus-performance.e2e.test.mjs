@@ -33,6 +33,7 @@ async function chromePath() {
 function cdpConnection(url) {
   const socket = new WebSocket(url);
   const pending = new Map();
+  const consoleErrors = [];
   let nextId = 0;
   const ready = new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, { once: true });
@@ -40,6 +41,14 @@ function cdpConnection(url) {
   });
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(String(event.data));
+    if (message.method === "Runtime.consoleAPICalled" && message.params?.type === "error") {
+      consoleErrors.push((message.params.args ?? []).map((item) =>
+        item.value ?? item.description ?? JSON.stringify(item)).join(" "));
+    }
+    if (message.method === "Runtime.exceptionThrown") {
+      consoleErrors.push(message.params?.exceptionDetails?.exception?.description ??
+        message.params?.exceptionDetails?.text ?? "Unspecified runtime exception");
+    }
     if (typeof message.id !== "number") return;
     const waiter = pending.get(message.id);
     if (!waiter) return;
@@ -50,6 +59,7 @@ function cdpConnection(url) {
   return {
     socket,
     ready,
+    consoleErrors,
     async send(method, params = {}) {
       const id = ++nextId;
       const promise = new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
@@ -193,8 +203,24 @@ async function withReaderBrowser(context, fixtureName, fixtureBytes, run, option
         }
         await new Promise((resolve) => setTimeout(resolve, 75));
       }
+      let browserState = null;
+      try {
+        browserState = await cdp.evaluate(
+          "(() => ({ status: document.querySelector('.shelf-status')?.textContent ?? null, " +
+          "heading: document.querySelector('.viewer-title')?.textContent ?? null, " +
+          "meta: document.querySelector('.viewer-meta')?.textContent ?? null, " +
+          "pageCount: document.querySelectorAll('.reader-page-mount').length, " +
+          "textLayer: document.querySelector('.reader-page-mount .textLayer')?.textContent ?? null, " +
+          "textSpans: document.querySelectorAll('.reader-page-mount .textLayer span').length, " +
+          "pageInput: document.querySelector('[aria-label=\\\"Go to page\\\"]')?.value ?? null }))()",
+        );
+      } catch (error) {
+        browserState = error instanceof Error ? error.message : String(error);
+      }
       throw new Error("Timed out waiting for " + description +
-        (lastError instanceof Error ? ": " + lastError.message : ""));
+        (lastError instanceof Error ? ": " + lastError.message : "") +
+        "; browserState=" + JSON.stringify(browserState) +
+        "; consoleErrors=" + cdp.consoleErrors.join(" | "));
     }
 
     async function click(selector, description) {
