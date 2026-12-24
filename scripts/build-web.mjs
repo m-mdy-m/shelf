@@ -8,6 +8,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const source = path.join(root, "apps", "web");
 const output = path.join(root, "dist", "web");
 const entryAsset = path.join(output, "assets", "main.js");
+const rootRequire = createRequire(path.join(root, "package.json"));
+const tailwindPackagePath = rootRequire.resolve("@tailwindcss/cli/package.json");
+const tailwindPackage = rootRequire(tailwindPackagePath);
+const tailwindCli = path.resolve(path.dirname(tailwindPackagePath), tailwindPackage.bin.tailwindcss);
 const pdfEngineRequire = createRequire(path.join(root, "packages", "pdf-engine", "package.json"));
 const pdfEntry = pdfEngineRequire.resolve("pdfjs-dist/legacy/build/pdf.mjs");
 const pdfPackage = path.resolve(path.dirname(pdfEntry), "../..");
@@ -21,10 +25,10 @@ try {
 await mkdir(path.join(output, "assets"), { recursive: true });
 await cp(path.join(source, "index.html"), path.join(output, "index.html"));
 
-const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const tailwind = spawnSync(pnpm, [
-  "exec",
-  "tailwindcss",
+// Invoke Tailwind's Node entry point directly. Running pnpm.cmd through spawnSync
+// fails on Windows because .cmd files are not native executables.
+const tailwind = spawnSync(process.execPath, [
+  tailwindCli,
   "-i",
   path.join(source, "src", "tailwind.css"),
   "-o",
